@@ -1480,6 +1480,9 @@ Run
     - ``[seq]`` matches any character in *seq* (e.g. ``lint-[ab]`` matches ``lint-a`` and ``lint-b``)
     - ``[!seq]`` matches any character not in *seq*
 
+    An entry that equals an environment name exactly matches that environment first; only otherwise is it treated as a
+    glob pattern. This lets a name that contains glob characters, such as ``check-[1]``, be listed verbatim.
+
     .. tab:: TOML
 
        .. code-block:: toml

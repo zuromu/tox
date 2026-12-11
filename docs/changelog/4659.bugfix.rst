@@ -1,0 +1,3 @@
+``depends`` now matches an environment name exactly before treating the entry as a glob pattern. An environment whose
+name contains ``[`` and ``]``, such as ``check-[1]``, no longer loses the environments that depend on it, so the run
+order and the ``fail_fast`` skip stay correct.

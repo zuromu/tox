@@ -260,6 +260,26 @@ def test_depends_environment_named_all(tox_project: ToxProjectCreator) -> None:
         """)
 
 
+def test_depends_exact_name_with_glob_characters(tox_project: ToxProjectCreator) -> None:
+    ini = """
+    [tox]
+    env_list = upload, check-[1]
+    [testenv]
+    package = skip
+    [testenv:upload]
+    depends = check-[1]
+    """
+    outcome = tox_project({"tox.ini": ini}).run("de")
+    outcome.assert_success()
+    assert outcome.out == dedent("""\
+        Execution order: check-[1], upload
+        ALL
+           upload
+              check-[1]
+           check-[1]
+        """)
+
+
 @pytest.mark.parametrize(
     ("envs", "expected"),
     [
