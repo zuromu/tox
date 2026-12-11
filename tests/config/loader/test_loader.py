@@ -339,6 +339,41 @@ def test_override_list_value_substituted_cannot_add_entries(
     assert f"failed to load a.{key}: a substitution within an entry cannot add an entry separator" in outcome.out
 
 
+@pytest.mark.parametrize(
+    ("content", "env_value", "expected"),
+    [
+        pytest.param(
+            "[testenv]\npackage = skip\ndisallow_pass_env = A_*, B_*, {env:X:}\n",
+            "C_*\n",
+            ["A_*", "B_*", "C_*"],
+            id="substituted-trailing-newline",
+        ),
+        pytest.param(
+            "[base]\ndisallow_pass_env =\n  A_*\n  B_*\n"
+            "[testenv]\npackage = skip\ndisallow_pass_env = {[base]disallow_pass_env}, C_*\n",
+            None,
+            ["A_*", "B_*", "C_*"],
+            id="included-multiline-list",
+        ),
+    ],
+)
+def test_list_separator_follows_the_written_text(
+    tox_project: ToxProjectCreator,
+    monkeypatch: pytest.MonkeyPatch,
+    content: str,
+    env_value: str | None,
+    expected: list[str],
+) -> None:
+    if env_value is not None:
+        monkeypatch.setenv("X", env_value)
+    outcome = tox_project({"tox.ini": content}).run("c", "-e", "py", "-k", "disallow_pass_env")
+    outcome.assert_success()
+    outcome.assert_out_err(
+        "[testenv:py]\ndisallow_pass_env =\n" + "".join(f"  {item}\n" for item in expected),
+        "",
+    )
+
+
 _BLOCK_PRECEDENCE_FILES: Final[pytest.MarkDecorator] = pytest.mark.parametrize(
     ("filename", "content", "namespace"),
     [

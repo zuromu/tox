@@ -1441,8 +1441,18 @@ class _EntriesReplacer(Replacer):
 
     @override
     def join_value(self, value: MatchArg) -> str:
-        if self.separators == ",\n" and any("\n" in part for part in value if isinstance(part, str)):
-            self.separators = "\n"  # A comma is data when the author chose line-separated entries.
+        if self.separators == ",\n":
+            written: Final[str] = "".join(part for part in value if isinstance(part, str))
+            if "\n" in written:
+                self.separators = "\n"  # A comma is data when the author chose line-separated entries.
+            elif "," in written:
+                # The author wrote one line of comma-separated entries, so a newline from a substitution separates
+                # entries as well instead of switching the whole value to line-separated entries.
+                replaced: Final[list[str]] = [
+                    text.replace("\n", ",") if isinstance(part, MatchExpression) else text
+                    for part, text in zip(value, self(value), strict=True)
+                ]
+                return HostText.from_parts(replaced)
         return super().join_value(value)
 
     @override
