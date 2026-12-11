@@ -21,6 +21,7 @@ from tox.config.types import Command, EnvList
 from tox.util.typing_compat import override
 
 from .convert import Convert
+from .replacer import HostText
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -79,9 +80,9 @@ class StrConvert(Convert[str]):
             type[Any], type[Any]  # simplint: ignore[imprecise-annotation]  # converts strings into any configured type
         ],
     ) -> Iterator[tuple[str, str]]:
-        for row in value.split("\n"):
+        for row in value.splitlines():
             if row.strip():
-                key, sep, value = row.partition("=")
+                key, sep, value = _split_dict_row(row)
                 if sep:
                     yield key.strip(), value.strip()
                 else:
@@ -181,6 +182,23 @@ class StrConvert(Convert[str]):
 
         msg = f"value {value!r} cannot be transformed to bool, valid: {', '.join(StrConvert.VALID_BOOL)}"
         raise TypeError(msg)
+
+
+def _split_dict_row(row: str) -> tuple[str, str, str]:
+    """Split one dictionary ``key=value`` line, refusing an ``=`` that a substitution adds to the key.
+
+    A whole-line substitution may still bring its own ``key=value`` pair, and an ``=`` in the value is kept.
+
+    """
+    if not isinstance(row, HostText):
+        return row.partition("=")
+    config_at = row.find_config("=", 0)
+    if config_at == -1:  # no '=' was written in the configuration, the line comes from a substitution
+        return row.partition("=")
+    if row.find("=") != config_at:  # a substituted '=' comes before the configured one, so it lands in the key
+        msg = f"a substitution in a dictionary key cannot add '=', found {row!r}"
+        raise ValueError(msg)
+    return row[:config_at], "=", row[config_at + 1 :]
 
 
 def _escape_text(value: str, index: int, escape: str, special_chars: str, *, path_start: bool) -> tuple[str, int]:

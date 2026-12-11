@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Optional, TypeVar, Union
 
 import pytest
 
+from tox.config.loader.replacer import HostText
 from tox.config.loader.str_convert import StrConvert
 from tox.config.types import Command, EnvList
 
@@ -604,3 +605,23 @@ def test_trailing_path_sep_does_not_merge_args(tox_project: ToxProjectCreator, m
     outcome.assert_success()
     result = outcome.env_conf("py")["commands"]
     assert result == [Command(args=["command", "path\\to\\sep\\", "-b", "foo"])]
+
+
+def test_dict_key_substitution_cannot_add_equals() -> None:
+    raw = HostText.from_parts(["cmake.define.", HostText("BUILD_TYPE=Debug"), " = ON"])
+    with pytest.raises(ValueError, match=r"a substitution in a dictionary key cannot add '='"):
+        StrConvert().to(raw, dict[str, str], None)
+
+
+@pytest.mark.parametrize(
+    ("parts", "expected"),
+    [
+        pytest.param(
+            ["cmake.define.WITH_SSL = ", HostText("A=B")], {"cmake.define.WITH_SSL": "A=B"}, id="equals-in-value"
+        ),
+        pytest.param([HostText("a=b")], {"a": "b"}, id="whole-line-substitution"),
+    ],
+)
+def test_dict_substitution_keeps_equals(parts: list[str], expected: dict[str, str]) -> None:
+    raw = HostText.from_parts(parts)
+    assert dict(StrConvert().to(raw, dict[str, str], None)) == expected
