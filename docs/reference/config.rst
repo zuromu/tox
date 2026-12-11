@@ -2488,7 +2488,8 @@ Python virtual environment packaging
     or above the work directory, or on a path outside :ref:`tox_root`, is still followed.
 
 For INI ``config_settings_*`` entries, tox reads one ``key=value`` pair per line. A substitution inside one pair cannot
-add another line; a substitution occupying a whole line can supply several pairs.
+add another line; a substitution occupying a whole line can supply several pairs. A substitution in a key cannot add an
+``=``, which would move the rest of the key into the value; a substitution in the value may contain ``=``.
 
 .. conf::
     :keys: config_settings_get_requires_for_build_sdist
