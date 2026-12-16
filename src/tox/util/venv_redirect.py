@@ -314,7 +314,7 @@ def forget_venv_redirect(root: Path, env: Path) -> None:
         try:
             with _pin_windows_directory(root) as root_handle:
                 _delete_windows_redirect(root_handle, file, lambda target: target == env)
-        except (FileNotFoundError, NotADirectoryError):
+        except (FileNotFoundError, NotADirectoryError, PermissionError):
             pass
         return
     try:
@@ -322,7 +322,7 @@ def forget_venv_redirect(root: Path, env: Path) -> None:
             if (line := _redirect_line(file, dir_fd)) is not None and normalize_venv_path(root / line) == env:
                 # PEP 832 rejects an empty redirect, so remove it while the environment is rebuilt.
                 _unlink(file, dir_fd)
-    except (FileNotFoundError, NotADirectoryError):  # no root, so no redirect
+    except (FileNotFoundError, NotADirectoryError, PermissionError):  # no reachable root, so no redirect
         pass
 
 

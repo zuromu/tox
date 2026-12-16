@@ -1,0 +1,2 @@
+A project root nested below a directory the user cannot read no longer fails the run with ``PermissionError`` while
+forgetting the ``.venv`` redirect; the redirect is left untouched instead.

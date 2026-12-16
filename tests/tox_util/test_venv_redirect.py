@@ -447,6 +447,24 @@ def test_forget_after_missing_root_is_created(root: Path) -> None:
     assert not (missing / ".venv").exists()
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.getuid() == 0,
+    reason="cannot make a directory unreadable as root or on Windows",
+)
+def test_forget_unreadable_parent_directory_is_ignored(tmp_path: Path) -> None:
+    blocked: Final[Path] = tmp_path / "blocked"
+    root: Final[Path] = blocked / "project"
+    (root / ".tox" / "dev").mkdir(parents=True)
+    (root / ".venv").write_text(".tox/dev\n", encoding="utf-8")
+    blocked.chmod(0o311)
+    try:
+        forget_venv_redirect(root, root / ".tox" / "dev")
+    finally:
+        blocked.chmod(0o700)
+
+    assert (root / ".venv").exists()
+
+
 @pytest.mark.parametrize(
     ("target", "released"),
     [pytest.param(".tox/lint", True, id="ours"), pytest.param("../shared", False, id="foreign")],
