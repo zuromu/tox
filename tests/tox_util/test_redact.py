@@ -17,6 +17,7 @@ from tox.util.redact import redact_argv, redact_text, redact_value
         pytest.param("MY\r\nSECRET_THING", "******", id="crlf-before-secret"),
         pytest.param("FOO", "secret", id="non-matching"),
         pytest.param("PATH", "secret", id="path"),
+        pytest.param("SPHINX_APIDOC_OPTIONS", "secret", id="keyword-embedded-in-word"),
     ],
 )
 def test_redact_value_matches_secret_keywords(name: str, expected: str) -> None:

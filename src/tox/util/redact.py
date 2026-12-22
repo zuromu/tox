@@ -32,13 +32,14 @@ _SECRET_KEYWORDS: Final[tuple[str, ...]] = (
     "secret",
     "token",
 )
+_SECRET_KEYWORD_PATTERN: Final[str] = "|".join(_SECRET_KEYWORDS)
 _SECRET_ENV_VAR_REGEX: Final[re.Pattern[str]] = re.compile(
-    r"""
-    .*                  # any prefix
-    ( {keywords} )      # one of the secret keywords
-    .*                  # any suffix
-    """.format(keywords="|".join(_SECRET_KEYWORDS)),
-    re.VERBOSE | re.IGNORECASE | re.DOTALL,  # a newline before a keyword must not expose its value
+    rf".*({_SECRET_KEYWORD_PATTERN}).*",
+    re.IGNORECASE | re.DOTALL,  # a newline before a keyword must not expose its value
+)
+_SECRET_ENV_VAR_BOUNDARY_REGEX: Final[re.Pattern[str]] = re.compile(
+    rf"(?<![A-Za-z])({_SECRET_KEYWORD_PATTERN})(?![A-Za-z])",
+    re.IGNORECASE,
 )
 # Error messages can quote input with repr, which escapes these whitespace characters.
 _ESCAPED_WHITESPACE_LOOKBEHIND: Final[str] = r"""
@@ -67,6 +68,12 @@ _INLINE_FLAG_REGEX: Final[re.Pattern[str]] = re.compile(
 )
 
 
+def _is_secret_name(name: str) -> bool:
+    if not _SECRET_ENV_VAR_REGEX.match(name):
+        return False
+    return name.isalnum() or _SECRET_ENV_VAR_BOUNDARY_REGEX.search(name) is not None
+
+
 def redact_value(name: str, value: str) -> str:
     """Mask ``value`` if ``name`` looks like it identifies a secret.
 
@@ -76,7 +83,7 @@ def redact_value(name: str, value: str) -> str:
     :returns: ``value`` unchanged, or a string of ``*`` of the same length when ``name`` matches.
 
     """
-    if _SECRET_ENV_VAR_REGEX.match(name):
+    if _is_secret_name(name):
         return "*" * len(value)
     return value
 
@@ -109,7 +116,7 @@ def redact_argv(argv: Sequence[str]) -> list[str]:
             (
                 match.end()
                 for match in chain(_INLINE_FLAG_REGEX.finditer(token), _INLINE_FLAG_REGEX.finditer(redacted_token))
-                if _SECRET_ENV_VAR_REGEX.match(match["flag"])
+                if _is_secret_name(match["flag"])
             ),
             default=len(redacted_token),
         )

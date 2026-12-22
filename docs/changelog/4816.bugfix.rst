@@ -1,0 +1,1 @@
+Avoid masking ``set_env`` values whose names contain a secret keyword only as part of a larger word when showing configuration.
