@@ -770,6 +770,20 @@ def test_secret_values_masked(tox_project: ToxProjectCreator, fmt: str, assignme
 
 
 @pytest.mark.parametrize("fmt", ["ini", "json", "toml"])
+def test_mask_does_not_hide_non_secret_env_name(tox_project: ToxProjectCreator, fmt: str) -> None:
+    project = tox_project({
+        "tox.toml": """
+        [env_run_base]
+        package = "skip"
+        set_env.SPHINX_APIDOC_OPTIONS = "members,inherited-members,show-inheritance"
+        """,
+    })
+    outcome = project.run("config", "-e", "py", "-k", "set_env", "--format", fmt)
+    outcome.assert_success()
+    assert "members,inherited-members,show-inheritance" in outcome.out
+
+
+@pytest.mark.parametrize("fmt", ["ini", "json", "toml"])
 def test_mask_command_arguments(tox_project: ToxProjectCreator, fmt: str) -> None:
     project = tox_project({
         "tox.toml": """

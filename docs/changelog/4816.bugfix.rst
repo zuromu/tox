@@ -1,0 +1,1 @@
+``tox config`` no longer masks ``set_env`` values whose names contain a secret keyword inside a larger word.

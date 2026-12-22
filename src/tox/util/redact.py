@@ -34,11 +34,13 @@ _SECRET_KEYWORDS: Final[tuple[str, ...]] = (
 )
 _SECRET_ENV_VAR_REGEX: Final[re.Pattern[str]] = re.compile(
     r"""
-    .*                  # any prefix
-    ( {keywords} )      # one of the secret keywords
-    .*                  # any suffix
-    """.format(keywords="|".join(_SECRET_KEYWORDS)),
-    re.VERBOSE | re.IGNORECASE | re.DOTALL,  # a newline before a keyword must not expose its value
+    .*                              # any prefix
+    (?<![A-Za-z])                   # not inside a longer alphabetic token
+    (?i: (?:{keywords})(?:es|s)? )  # one of the secret keywords, optionally pluralized
+    (?![A-Za-z])                    # not inside a longer alphabetic token
+    .*                              # any suffix
+    """.format(keywords="|".join((*_SECRET_KEYWORDS, "apikey", "credential"))),
+    re.VERBOSE | re.DOTALL,  # a newline before a keyword must not expose its value
 )
 # Error messages can quote input with repr, which escapes these whitespace characters.
 _ESCAPED_WHITESPACE_LOOKBEHIND: Final[str] = r"""
