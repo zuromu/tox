@@ -70,7 +70,7 @@ from ._replace import TomlReplaceLoader, Unroll
 from ._validate import validate
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterator, Mapping, Sequence
     from pathlib import Path
     from types import UnionType
 
@@ -117,10 +117,10 @@ class TomlLoader(Loader[TomlTypes]):
     def load_raw(self, key: str, conf: Config | None, env_name: str | None) -> TomlTypes:
         return self.content[key]
 
-    def load_raw_from_root(self, path: str) -> TomlTypes:
-        """Get a raw value from the root of the TOML content, by its dotted path.
+    def load_raw_from_root(self, path: str | Sequence[str]) -> TomlTypes:
+        """Get a raw value from the root of the TOML content, by its path.
 
-        :param path: the dotted path of the value
+        :param path: the dotted path of the value, or its path components
 
         :returns: the raw value found at that path
 
@@ -128,7 +128,18 @@ class TomlLoader(Loader[TomlTypes]):
 
         """
         current = cast("TomlTypes", self._root_content)
-        for key in path.split(self.section.SEP):
+        if isinstance(path, str):
+            keys: Sequence[str] = path.split(self.section.SEP)
+        else:
+            try:
+                return self._load_keys(current, path)
+            except KeyError:
+                keys = [part for component in path for part in component.split(self.section.SEP)]
+        return self._load_keys(current, keys)
+
+    @staticmethod
+    def _load_keys(current: TomlTypes, keys: Sequence[str]) -> TomlTypes:
+        for key in keys:
             if isinstance(current, dict):
                 current = current[key]
             else:

@@ -303,7 +303,7 @@ class Unroll:
         if (path := self.loader.section.SEP.join(of)) in self._refs:
             msg = f"circular reference {' -> '.join([*self._refs, path])}"
             raise MatchRecursionError(msg)
-        loaded: TomlTypes = self.loader.load_raw_from_root(path)
+        loaded: TomlTypes = self.loader.load_raw_from_root(of)
         if self.conf is not None:
             *namespace_parts, ref_key = of
             namespace = self.loader.section.SEP.join(namespace_parts)

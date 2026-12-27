@@ -1,0 +1,1 @@
+TOML ``replace`` references with ``of`` now resolve quoted keys that contain a dot as a single path component instead of splitting them into nested keys.
